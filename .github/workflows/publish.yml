@@ -17,17 +17,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Retrieve latest charts
-        run: python scripts/update.py
-        continue-on-error: true
       - name: Install hourly reader
         run: pip install netCDF4 numpy scipy
       - name: Retrieve hourly charts
         run: python scripts/hourly.py
+        continue-on-error: true
+      - name: Build rolling composite
+        run: python scripts/rolling.py
+        continue-on-error: true
+      - name: Build NSW noon composites
+        run: python scripts/noon.py
+        continue-on-error: true
+      - name: Track fronts and forecast
+        run: OPENBLAS_NUM_THREADS=1 python scripts/fronts.py
         continue-on-error: true
       - name: Retrieve seabed grid (once)
         run: python scripts/bathy.py
@@ -38,13 +46,23 @@ jobs:
         run: |
           git config user.name 'reel-charts-bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data
-          if ! git diff --cached --quiet; then git commit -m 'Update ocean charts'; git push; fi
+          git add -A data
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update ocean charts'
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then exit 0; fi
+              git pull --rebase origin main || { git rebase --abort || true; exit 1; }
+              sleep 5
+            done
+            exit 1
+          fi
+        continue-on-error: true
       - name: Assemble website
         run: |
           mkdir -p _site
-          cp index.html app.js model.js terrain.js style.css sw.js manifest.json icon.svg _site/
+          cp index.html app.js model.js terrain.js contours.js style.css sw.js manifest.json icon.svg _site/
           cp -r data _site/
+          rm -f _site/data/index.json _site/data/????-??-??.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
