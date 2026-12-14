@@ -26,8 +26,8 @@ function fixedPriority(t){
   return 0;
 }
 function maxLabelsForZoom(z){return z<9?2:z<11?3:z<13?4:5}
-function computeLabelPlan(depths,metrics,z){
-  if(!depths.length)return new Set();
+function computeLabelPlan(depths,metrics){
+  if(!depths.length)return [];
   const levels=depths.slice().sort((a,b)=>a-b).map((t,i,arr)=>{
     const prev=i?arr[i-1]:null,next=i<arr.length-1?arr[i+1]:null;
     const gap=Math.min(prev===null?Infinity:t-prev,next===null?Infinity:next-t);
@@ -35,10 +35,25 @@ function computeLabelPlan(depths,metrics,z){
     const score=(Number.isFinite(gap)?gap:0)*10 + Math.min(240,m.len/6) + fixedPriority(t)*180;
     return {t,gap,score,len:m.len||0};
   }).filter(x=>x.len>40);
-  const target=maxLabelsForZoom(z);
-  return new Set(levels.sort((a,b)=>b.score-a.score).slice(0,target).map(x=>x.t));
+  return levels.sort((a,b)=>b.score-a.score).map(x=>x.t);
 }
 function chooseAngle(){ return -90; } // readable south-to-north
+function initDensity(){
+  const interval=document.getElementById('interval');
+  if(!interval||document.getElementById('adaptiveDensity'))return;
+  const row=document.createElement('label'); row.id='adaptiveDensityRow';
+  row.style.flexWrap='wrap';
+  const title=document.createElement('span');title.textContent='Highlighted contours';
+  const slider=document.createElement('input');slider.type='range';slider.id='adaptiveDensity';slider.min='1';slider.max='20';slider.step='1';slider.value='3';slider.setAttribute('aria-label','Maximum highlighted and numbered contours');
+  try{const n=Number(localStorage.getItem('reel-adaptive-density'));if(Number.isInteger(n)&&n>=1&&n<=20)slider.value=String(n)}catch{}
+  const output=document.createElement('output');output.id='adaptiveDensityValue';output.htmlFor='adaptiveDensity';output.textContent=slider.value+' max';
+  const hint=document.createElement('small');hint.textContent='Fewer labels ← → More labels';hint.style.cssText='flex-basis:100%;opacity:.8';
+  row.append(title,slider,output,hint);interval.closest('label').after(row);
+  const sync=()=>{const enabled=interval.value==='auto';row.style.display=enabled?'flex':'none';slider.disabled=!enabled;};
+  interval.addEventListener('change',sync);sync();let timer;
+  slider.addEventListener('input',()=>{output.textContent=slider.value+' max';try{localStorage.setItem('reel-adaptive-density',slider.value)}catch{}clearTimeout(timer);timer=setTimeout(()=>window.ReelTerrain?.draw(),100)});
+}
+initDensity();
 function draw(g,map,group,choice){
   group.clearLayers();
   const b=map.getBounds(),z=map.getZoom(),size=map.getSize();
@@ -63,44 +78,45 @@ function draw(g,map,group,choice){
         const p0=map.latLngToContainerPoint(ll[0]), p1=map.latLngToContainerPoint(ll[1]);
         const len=pxDist(p0,p1);
         metrics.set(t,{len:(metrics.get(t)?.len||0)+len});
-        if(z>=8 && len>36){
+        if(len>0.01){
           const cx=(p0.x+p1.x)/2, cy=(p0.y+p1.y)/2;
-          if(cx>28&&cy>28&&cx<size.x-28&&cy<size.y-28){
-            if(!candidates.has(t))candidates.set(t,[]);
-            candidates.get(t).push({ll:[(ll[0][0]+ll[1][0])/2,(ll[0][1]+ll[1][1])/2],len,x:cx,y:cy});
+          if(cx>22&&cy>38&&cx<size.x-22&&cy<size.y-38){
+            if(!candidates.has(t))candidates.set(t,new Map());
+            const bucket=Math.floor(cx/24)+','+Math.floor(cy/32), pool=candidates.get(t);
+            const angleScore=Math.abs(p1.y-p0.y)/len;
+            const candidate={ll:[(ll[0][0]+ll[1][0])/2,(ll[0][1]+ll[1][1])/2],len,x:cx,y:cy,score:angleScore*10+Math.min(len,20)};
+            if(!pool.has(bucket)||pool.get(bucket).score<candidate.score)pool.set(bucket,candidate);
           }
         }
       }
     }
   }
 
-  const visibleDepths=[...groups.keys()].sort((a,b)=>a-b);
-  const labelDepths=computeLabelPlan(visibleDepths,metrics,z);
+  const ranked=computeLabelPlan([...groups.keys()].filter(t=>candidates.has(t)),metrics);
+  const requested=Number(document.getElementById('adaptiveDensity')?.value||3);
+  const limit=choice==='auto'?Math.max(1,Math.min(20,Math.round(requested)||3)):maxLabelsForZoom(z);
   const sstOn=!!document.getElementById('sstVisible')?.checked;
-
-  for(let [t,lines] of groups){
-    const major=labelDepths.has(t);
-    const color=!sstOn&&t<200?(major?'#16394f':'#456879'):(major?'#f3fbff':'#8fb0c2');
-    L.polyline(lines,{pane:'depthLines',renderer,color,weight:major?2.0:0.75,opacity:major?.92:.32,interactive:false,smoothFactor:0}).addTo(group)
-  }
-
-  const boxes=[];
-  function overlaps(x,y,w,h,pad=10){
-    const box={x1:x-w/2-pad,y1:y-h/2-pad,x2:x+w/2+pad,y2:y+h/2+pad};
-    return boxes.some(b=>!(box.x2<b.x1||box.x1>b.x2||box.y2<b.y1||box.y1>b.y2))?box:null;
-  }
-  if(z>=8){
-    for(const t of [...labelDepths].sort((a,b)=>a-b)){
-      const list=(candidates.get(t)||[]).sort((a,b)=>b.len-a.len);
-      if(!list.length)continue;
-      const c=list[0];
-      const text=`${t}m`, w=20, h=Math.max(34,text.length*7+6);
-      const box=overlaps(c.x,c.y,w,h);
-      if(box)continue;
-      boxes.push(box||{x1:c.x-w/2,y1:c.y-h/2,x2:c.x+w/2,y2:c.y+h/2});
-      const html=`<div class="depth-label-chip" style="transform:translate(-50%,-50%) rotate(${chooseAngle()}deg)">${text}</div>`;
-      L.marker(c.ll,{pane:'depthLabels',interactive:false,icon:L.divIcon({className:'depth-label-wrap',html,iconSize:[w,h],iconAnchor:[w/2,h/2]})}).addTo(group);
+  const boxes=[],placed=new Map();
+  for(const t of ranked){
+    if(placed.size>=limit)break;
+    const list=[...candidates.get(t).values()].sort((a,b)=>b.score-a.score);
+    const text=`${t}m`,w=20,h=Math.max(34,text.length*7+6),pad=10;
+    for(const c of list){
+      const box={x1:c.x-w/2-pad,y1:c.y-h/2-pad,x2:c.x+w/2+pad,y2:c.y+h/2+pad};
+      if(box.x1<0||box.y1<0||box.x2>size.x||box.y2>size.y)continue;
+      if(boxes.some(b=>!(box.x2<b.x1||box.x1>b.x2||box.y2<b.y1||box.y1>b.y2)))continue;
+      boxes.push(box);placed.set(t,{c,text,w,h});break;
     }
   }
+  for(const [t,lines] of groups){
+    const major=placed.has(t);
+    const color=!sstOn&&t<200?(major?'#16394f':'#456879'):(major?'#f3fbff':'#8fb0c2');
+    L.polyline(lines,{pane:'depthLines',renderer,color,weight:major?2.0:0.75,opacity:major?.92:.32,interactive:false,smoothFactor:0}).addTo(group);
+  }
+  for(const {c,text,w,h} of placed.values()){
+    const html=`<div class="depth-label-chip" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${chooseAngle()}deg);background:none;border:0;padding:0;white-space:nowrap;">${text}</div>`;
+    L.marker(c.ll,{pane:'depthLabels',interactive:false,icon:L.divIcon({className:'depth-label-wrap',html,iconSize:[w,h],iconAnchor:[w/2,h/2]})}).addTo(group);
+  }
+  const output=document.getElementById('adaptiveDensityValue');if(output&&choice==='auto')output.textContent=`${placed.size}/${limit}`;
 }
 return {draw,segments};})();
