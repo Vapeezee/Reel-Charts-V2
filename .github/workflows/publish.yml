@@ -60,7 +60,7 @@ jobs:
       - name: Assemble website
         run: |
           mkdir -p _site
-          cp index.html app.js model.js terrain.js contours.js style.css sw.js manifest.json icon.svg _site/
+          cp index.html ocean.js app.js model.js terrain.js contours.js style.css sw.js manifest.json icon.svg _site/
           cp -r data _site/
           rm -f _site/data/index.json _site/data/????-??-??.json
       - uses: actions/configure-pages@v5
