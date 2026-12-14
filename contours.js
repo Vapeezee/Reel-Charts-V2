@@ -35,8 +35,8 @@ function computeLabelPlan(depths,metrics){
     const score=(Number.isFinite(gap)?gap:0)*8 + Math.min(220,m.len/7) + fixedPriority(t)*120;
     return {t,gap,score};
   });
-  const target=Math.max(6,Math.min(12,Math.ceil(levels.length*0.10)));
-  const chosen=new Set(levels.filter(x=>fixedPriority(x.t)>=2).map(x=>x.t));
+  const target=Math.max(1,Math.min(6,Math.ceil(levels.length*0.10)));
+  const chosen=new Set();
   for(const item of levels.sort((a,b)=>b.score-a.score)){
     if(chosen.size>=target)break;
     chosen.add(item.t);
@@ -52,12 +52,12 @@ function draw(g,map,group,choice){
   const groups=new Map(), metrics=new Map(), candidates=new Map();
   let renderer=L.canvas({pane:'depthLines',padding:.15});
   const ok=v=>Number.isFinite(v)&&v>0;
-  const interval=z<7?500:z<9?100:z<11?50:z<13?20:10;
+  const interval=z<7?1000:z<9?200:z<11?100:z<13?40:20;
 
   for(let y=y0;y+step<=y1;y+=step)for(let x=x0;x+step<=x1;x+=step){
     let a=y*g.w+x,v=[g.values[a],g.values[a+step],g.values[a+step*(g.w+1)],g.values[a+step*g.w]];
     if(!v.every(ok))continue;
-    let lo=Math.min(...v),hi=Math.max(...v),d=choice==='auto'?interval:Number(choice);
+    let lo=Math.min(...v),hi=Math.max(...v),d=choice==='auto'?interval:2*Number(choice);
     if(!Number.isFinite(d)||d<=0)continue;
     for(let t=Math.ceil(lo/d)*d;t<hi;t+=d){
       if(t<=0)continue;
@@ -68,9 +68,9 @@ function draw(g,map,group,choice){
         const p0=map.latLngToContainerPoint(ll[0]), p1=map.latLngToContainerPoint(ll[1]);
         const len=pxDist(p0,p1);
         metrics.set(t,{len:(metrics.get(t)?.len||0)+len});
-        if(z>=8 && len>26){
+        if(z>=6 && len>3){
           let mid=[(ll[0][0]+ll[1][0])/2,(ll[0][1]+ll[1][1])/2];
-          let angle=upright(Math.atan2(p1.y-p0.y,p1.x-p0.x)*180/Math.PI);
+          let angle=Math.atan2(p1.y-p0.y,p1.x-p0.x)*180/Math.PI; if(angle<0)angle+=180;
           if(p0.x>24&&p0.y>24&&p0.x<size.x-24&&p0.y<size.y-24&&p1.x>24&&p1.y>24&&p1.x<size.x-24&&p1.y<size.y-24){
             if(!candidates.has(t))candidates.set(t,[]);
             candidates.get(t).push({ll:mid,angle,len,x:(p0.x+p1.x)/2,y:(p0.y+p1.y)/2});
@@ -85,8 +85,8 @@ function draw(g,map,group,choice){
   const sstOn=!!document.getElementById('sstVisible')?.checked;
 
   for(let [t,lines] of groups){
-    let major=fixedPriority(t)>=2 || (t%100===0&&z>=10);
-    L.polyline(lines,{pane:'depthLines',renderer,color:!sstOn&&t<200?(major?'#143c58':'#37637b'):(major?'#eef7ff':'#a8c5d8'),weight:major?2.2:1.0,opacity:major?.98:.70,interactive:false,smoothFactor:0}).addTo(group)
+    let major=labelDepths.has(t);
+    L.polyline(lines,{pane:'depthLines',renderer,color:!sstOn&&t<200?(major?'#143c58':'#37637b'):(major?'#eef7ff':'#a8c5d8'),weight:major?1.45:.65,opacity:major?.88:.42,interactive:false,smoothFactor:0}).addTo(group)
   }
 
   const labelBounds=[];
@@ -95,18 +95,19 @@ function draw(g,map,group,choice){
     return labelBounds.some(b=>!(box.x2<b.x1||box.x1>b.x2||box.y2<b.y1||box.y1>b.y2)) ? box : null;
   }
 
-  if(z>=8){
+  if(z>=6){
     for(const t of labelDepths){
-      const list=(candidates.get(t)||[]).sort((a,b)=>b.len-a.len);
+      const list=(candidates.get(t)||[]).sort((a,b)=>(b.len+12*Math.sin(b.angle*Math.PI/180))-(a.len+12*Math.sin(a.angle*Math.PI/180)));
       if(!list.length)continue;
-      const repeats=z>=13?3:z>=11?2:1;
+      const repeats=1;
       let placed=0;
       for(const c of list){
         const text=`${t} m`, w=Math.max(34,text.length*7+10), h=18;
-        const box=collides(c.x,c.y,w,h);
-        if(box)continue;
-        labelBounds.push(box||{x1:c.x-w/2,y1:c.y-h/2,x2:c.x+w/2,y2:c.y+h/2});
-        const html=`<div class="depth-label-chip" style="transform:translate(-50%,-50%) rotate(${c.angle.toFixed(1)}deg)">${text}</div>`;
+        const a=c.angle*Math.PI/180, rw=Math.abs(w*Math.cos(a))+Math.abs(h*Math.sin(a)), rh=Math.abs(w*Math.sin(a))+Math.abs(h*Math.cos(a));
+        if(c.x-rw/2<16||c.y-rh/2<16||c.x+rw/2>size.x-16||c.y+rh/2>size.y-16)continue;
+        if(collides(c.x,c.y,rw,rh,12))continue;
+        labelBounds.push({x1:c.x-rw/2-12,y1:c.y-rh/2-12,x2:c.x+rw/2+12,y2:c.y+rh/2+12});
+        const html=`<div class="depth-label-chip" style="position:absolute;left:50%;top:50%;background:transparent;border:0;padding:0;transform:translate(-50%,-50%) rotate(${c.angle.toFixed(1)}deg)">${text}</div>`;
         L.marker(c.ll,{pane:'depthLabels',interactive:false,icon:L.divIcon({className:'depth-label-wrap',html,iconSize:[w,h],iconAnchor:[w/2,h/2]})}).addTo(group);
         placed++;
         if(placed>=repeats)break;
