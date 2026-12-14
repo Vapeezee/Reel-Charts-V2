@@ -111,7 +111,7 @@ function draw(g,map,group,choice){
   for(const [t,lines] of groups){
     const major=placed.has(t);
     const color=!sstOn&&t<200?(major?'#16394f':'#456879'):(major?'#f3fbff':'#8fb0c2');
-    L.polyline(lines,{pane:'depthLines',renderer,color,weight:major?2.0:0.75,opacity:major?.92:.32,interactive:false,smoothFactor:0}).addTo(group);
+    L.polyline(lines,{pane:'depthLines',renderer,color,weight:major?1.6:0.65,opacity:major?.94:.27,interactive:false,smoothFactor:0}).addTo(group);
   }
   for(const {c,text,w,h} of placed.values()){
     const html=`<div class="depth-label-chip" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${chooseAngle()}deg);background:none;border:0;padding:0;white-space:nowrap;">${text}</div>`;
