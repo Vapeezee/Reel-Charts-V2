@@ -1,0 +1,36 @@
+name: Update ocean charts and publish
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 2,8,14,20 * * *'
+  push:
+    branches: [main]
+    paths-ignore: ['data/**']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: reel-charts
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve latest charts
+        run: python scripts/update.py
+      - name: Save history
+        run: |
+          git config user.name 'reel-charts-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data
+          if ! git diff --cached --quiet; then git commit -m 'Update ocean charts'; git push; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
