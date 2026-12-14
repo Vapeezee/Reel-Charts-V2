@@ -2,7 +2,7 @@ name: Update ocean charts and publish
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 2,8,14,20 * * *'
+    - cron: '23 * * * *'
   push:
     branches: [main]
     paths-ignore: ['data/**']
@@ -23,6 +23,14 @@ jobs:
           python-version: '3.12'
       - name: Retrieve latest charts
         run: python scripts/update.py
+        continue-on-error: true
+      - name: Install hourly reader
+        run: pip install netCDF4 numpy
+      - name: Retrieve hourly charts
+        run: python scripts/hourly.py
+        continue-on-error: true
+      - name: Verify at least one archive exists
+        run: test -f data/index.json || test -f data/hourly/index.json
       - name: Save history
         run: |
           git config user.name 'reel-charts-bot'
