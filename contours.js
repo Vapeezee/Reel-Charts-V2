@@ -95,7 +95,7 @@ function draw(g,map,group,choice){
   const ranked=computeLabelPlan([...groups.keys()].filter(t=>candidates.has(t)),metrics);
   const requested=Number(document.getElementById('adaptiveDensity')?.value||3);
   const limit=choice==='auto'?Math.max(1,Math.min(20,Math.round(requested)||3)):maxLabelsForZoom(z);
-  const sstOn=!!document.getElementById('sstVisible')?.checked;
+  const sstOn=(document.getElementById('oceanLayer')?.value||'sst')==='sst'&&!!document.getElementById('sstVisible')?.checked || !['sst','topo','none'].includes(document.getElementById('oceanLayer')?.value||'sst');
   const boxes=[],placed=new Map();
   for(const t of ranked){
     if(placed.size>=limit)break;
