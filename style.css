@@ -4,3 +4,7 @@
 .depth-label{color:#f5fbff;font:600 11px system-ui;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #071522,1px 0 2px #071522,-1px 0 2px #071522;background:#0a182399;border-radius:3px;pointer-events:none}.options label{padding:5px 6px;border:1px solid #34505e;border-radius:6px}.legend[hidden]{display:none}
 
 .depth-legend{width:240px}.depth-bands{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:8px;letter-spacing:0}.depth-bands span{padding:5px 2px;text-align:center;font-size:10px;color:white}.options label:has(input:disabled){opacity:.5}#shadeHint{margin:0 0 12px}
+
+
+.depth-label-wrap{background:none;border:0;pointer-events:none}
+.depth-label-chip{display:inline-block;color:#f5fbff;font:700 11px system-ui;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #071522,1px 0 2px #071522,-1px 0 2px #071522;background:#0a1823cc;border:1px solid #8db0c31a;border-radius:3px;padding:1px 5px;pointer-events:none;transform-origin:center center}

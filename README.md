@@ -8,3 +8,10 @@ Rolling latest valid pixel observations persist in data/rolling.json with per-ce
 Tests: JS syntax, Python compile, synthetic rolling carry/age, contour interpolation. Live satellite feed, browser rendering, mobile performance and GitHub deployment not tested here. Existing data must be kept. No guarantee of fine surveyed detail or commercial basemap rights.
 
 V8: depth bands from cream shallow water to dark blue offshore, with a separate depth legend. SST automatically disables depth colors without losing the user preference; switch SST off to restore depth colors. Depth contours remain independent. The seabed data resolution is unchanged. No proprietary Simrad imagery or code used.
+
+
+V9 additions:
+- Smart contour labelling that only labels roughly the widest-spaced 10% of visible contour intervals.
+- Depth labels rotate to follow contour direction and stay upright.
+- Major offshore contours remain prioritised (such as 20m, 50m, 100m, 200m, 500m, 1000m, 2000m) when visible.
+- Fewer labels are shown when zoomed out; more appear when zoomed in, while avoiding overlap.
