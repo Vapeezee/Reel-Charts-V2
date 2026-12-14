@@ -25,20 +25,28 @@ jobs:
         run: python scripts/update.py
         continue-on-error: true
       - name: Install hourly reader
-        run: pip install netCDF4 numpy
+        run: pip install netCDF4 numpy scipy
       - name: Retrieve hourly charts
         run: python scripts/hourly.py
         continue-on-error: true
+      - name: Retrieve seabed grid (once)
+        run: python scripts/bathy.py
+        continue-on-error: true
       - name: Verify at least one archive exists
-        run: test -f data/index.json || test -f data/hourly/index.json
+        run: python scripts/verify.py
       - name: Save history
         run: |
           git config user.name 'reel-charts-bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data
           if ! git diff --cached --quiet; then git commit -m 'Update ocean charts'; git push; fi
+      - name: Assemble website
+        run: |
+          mkdir -p _site
+          cp index.html app.js model.js terrain.js style.css sw.js manifest.json icon.svg _site/
+          cp -r data _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - uses: actions/deploy-pages@v4
