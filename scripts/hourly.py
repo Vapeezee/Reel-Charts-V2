@@ -36,7 +36,7 @@ def extract(stamp,path):
  with Dataset(url) as ds:
   lat=np.asarray(ds.variables['lat'][:]); lon=np.asarray(ds.variables['lon'][:]); yi=np.where((lat>=-38)&(lat<=-28))[0]; xi=np.where((lon>=149)&(lon<=156.5))[0]
   if len(yi)<2 or len(xi)<2: raise ValueError('NSW outside grid')
-  y=slice(yi[0],yi[-1]+1,2); x=slice(xi[0],xi[-1]+1,2)
+  y=slice(yi[0],yi[-1]+1); x=slice(xi[0],xi[-1]+1)
   def read(name):
    v=ds.variables[name]; return np.ma.asarray(v[0,y,x] if v.ndim==3 else v[y,x],dtype=float).filled(np.nan)
   temp=read('sea_surface_temperature'); q=read('quality_level'); temp=temp-273.15 if str(ds.variables['sea_surface_temperature'].units).lower() in ('k','kelvin') else temp
@@ -44,6 +44,7 @@ def extract(stamp,path):
   if ys[0]<ys[-1]: ys=ys[::-1]; temp=temp[::-1]; q=q[::-1]
   if xs[0]>xs[-1]: xs=xs[::-1]; temp=temp[:,::-1]; q=q[:,::-1]
   good=np.isfinite(temp)&(temp>-3)&(temp<40)&(q>=4)
+  if not np.any(good): print('Entire frame has no reliable SST',stamp,flush=True)
   values=[round(float(v),2) if ok else None for v,ok in zip(temp.ravel(),good.ravel())]
   return dict(date=stamp.isoformat(),kind='hourly',source='NOAA ACSPO Himawari-9 L3C',north=float(ys[0]),west=float(xs[0]),dy=round(float(ys[0]-ys[1]),5),dx=round(float(xs[1]-xs[0]),5),w=len(xs),h=len(ys),values=values)
 def main():
@@ -56,8 +57,10 @@ def main():
  files=[]
  for p in sorted(ROOT.glob('20*T*Z.json')):
   stamp=dt.datetime.strptime(p.stem,'%Y%m%dT%H%M%SZ').replace(tzinfo=dt.timezone.utc)
-  if stamp<cutoff: p.unlink()
-  else: files.append(p.stem)
+  if stamp>=cutoff: files.append(p.stem)
+ if files:
+  for p in ROOT.glob('20*T*Z.json'):
+   if p.stem not in files: p.unlink()
  if not files: raise RuntimeError('No hourly charts available; inspect catalog/granule errors')
  write(ROOT/'index.json',dict(files=files,updated=NOW.isoformat()))
 if __name__=='__main__': main()
