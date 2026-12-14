@@ -4,7 +4,7 @@ import numpy as np
 from netCDF4 import Dataset
 ROOT=pathlib.Path(__file__).resolve().parents[1]/'data'/'hourly'; ROOT.mkdir(parents=True,exist_ok=True)
 HOST='https://coastwatch.noaa.gov'; CAT=HOST+'/thredds/catalog/gridH09AHINRTL3CWW00/catalog.xml'
-NOW=dt.datetime.now(dt.timezone.utc); cutoff=NOW-dt.timedelta(hours=48)
+NOW=dt.datetime.now(dt.timezone.utc); cutoff=NOW-dt.timedelta(days=7)
 def write(p,o):
  t=p.with_suffix('.tmp'); t.write_text(json.dumps(o,separators=(',',':'),allow_nan=False)); t.replace(p)
 def discover():

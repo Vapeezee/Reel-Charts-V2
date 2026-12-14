@@ -50,8 +50,16 @@ def forecast(grids):
       coords=[yy-y*lead,xx-x*lead]; vals=map_coordinates(np.nan_to_num(B),coords,order=1,mode='constant',cval=0); coverage=map_coordinates(np.isfinite(B).astype(float),coords,order=1,mode='constant',cval=0)
       # Never extend into currently unknown cells (including land); conservative cloud mask.
       ok=(coverage>.999)&np.isfinite(B)
+      fallback=np.isfinite(B)&~ok
+      vals[fallback]=B[fallback]
+      ok=ok|fallback
+      source_age=np.array(b.get("observed_hours",[None]*B.size),float).reshape(shape)
+      obs=map_coordinates(np.nan_to_num(source_age),coords,order=0,mode="constant",cval=0)
+      obs[fallback]=source_age[fallback]
+      filled=map_coordinates(np.asarray(b.get("filled",[0]*B.size),float).reshape(shape),coords,order=0,mode="constant",cval=1)>0
+      filled=filled|fallback
       date=dt.datetime.combine(t.astimezone(ZONE).date()+dt.timedelta(days=lead),dt.time(12),ZONE).astimezone(UTC)
-      out.append({**{k:b[k] for k in KEYS},'date':date.isoformat(),'kind':'forecast','base':b['date'],'source':'Experimental Himawari front-pattern translation','lead':lead,'match_score':round(score,3),'shift_cells_per_day':[round(y,3),round(x,3)],'values':[round(float(v),2) if valid else None for v,valid in zip(vals.ravel(),ok.ravel())]})
+      out.append({**{k:b[k] for k in KEYS},'date':date.isoformat(),'kind':'forecast','base':b['date'],'source':'Experimental Himawari front-pattern translation','lead':lead,'match_score':round(score,3),'shift_cells_per_day':[round(y,3),round(x,3)],'observed_hours':[round(float(v),3) if valid and np.isfinite(v) and v>0 else None for v,valid in zip(obs.ravel(),ok.ravel())],'filled':[int(v and valid) for v,valid in zip(filled.ravel(),ok.ravel())],'values':[round(float(v),2) if valid else None for v,valid in zip(vals.ravel(),ok.ravel())]})
     return out
 
 def main():
