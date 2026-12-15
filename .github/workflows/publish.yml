@@ -74,9 +74,23 @@ jobs:
       - name: Assemble website
         run: |
           mkdir -p _site
-          cp index.html ocean.js current-vectors.js app.js model.js terrain.js contours.js style.css sw.js manifest.json icon.svg _site/
+          cp index.html ocean.js current-vectors.js app.js model.js terrain.js bathy-tiles.js contours.js style.css sw.js manifest.json icon.svg _site/
           cp -r data _site/
           rm -f _site/data/index.json _site/data/????-??-??.json
+      - name: Restore pre-rendered bathymetry tiles
+        uses: actions/cache@v4
+        with:
+          path: _site/data/bathy-tiles
+          key: bathy-tiles-r14-${{ hashFiles('data/bathy.json', 'data/bathy-kiama.json', 'scripts/bathy_tiles.py') }}
+      - name: Render bathymetry tile pyramid
+        timeout-minutes: 25
+        continue-on-error: true
+        run: |
+          if [ ! -f _site/data/bathy-tiles/manifest.json ]; then
+            pip install rasterio pillow
+            python scripts/bathy_tiles.py _site/data/bathy-tiles
+          fi
+          cat _site/data/bathy-tiles/manifest.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
