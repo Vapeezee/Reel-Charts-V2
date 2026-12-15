@@ -1,3 +1,11 @@
+# R14 — Deep blue drop-off shading
+
+Stronger directional hillshade and slope-dependent darkening on genuine depth gradients, in both pre-rendered tiles and browser fallback. Depth bands receive lighter shading to retain legibility. Tile manifest version 3 and cache keys invalidate R13 imagery. No change to measured depth, survey coverage, or ocean overlays. Synthetic rendering tested; live Kiama imagery not verified.
+
+# R13 — Blue relief palette
+
+Removes warm colours from seabed structure highlights and shallow depth bands. Light cyan highlights rises and slopes, darker blue marks depressions. The SST and current palettes are unchanged. New tile manifest and cache version force regenerated imagery. Existing survey resolution is unchanged.
+
 # Reel Charts NSW — complete Current HD R8
 
 Consolidated full repository: HD R4, HD overlay R5, account-free IMOS numerical currents R7 and Current HD R8. Extract and upload all files at the repository root, including the hidden `.github/workflows/publish.yml`. Preserve existing `data/` and Git history. In Settings > Pages select GitHub Actions, then run Update ocean charts and publish. Header: NSW / CURRENT HD R8.
@@ -17,3 +25,6 @@ Default map: Bathymetry. Topography uses continuous shaded relief; Bathymetry us
 - Local survey ZIP override: `BATHY_SURVEY_ZIP=/path/to/survey.zip python scripts/bathy_hd.py` (requires base data/bathy.json).
 - Survey metadata and official downloads: https://researchdata.edu.au/nsw-continental-slopes-bathymetry-grids/3440196
 - Local synthetic GeoTIFF reprojection and blending tested; real survey download and browser visual review remain required. No real survey data bundled.
+
+## R12 — pre-rendered bathymetry pilot
+The publish workflow now builds a GDAL/rasterio Web Mercator XYZ pyramid (512 px PNGs served in 256 CSS-pixel tiles), cached by input grid and renderer hash. Statewide tiles through zoom 10; regional tiles through zoom 12, overzoomed thereafter. Both depth bands and multidirectional shaded relief are produced from the same numerical mosaic with a one-pixel halo for shading continuity. Tile files are deployed, not committed. The previous grid renderer is retained as a fallback. Current arrows, SST, other overlays and numerical depth inspection remain intact. Existing offline save caches the currently loaded seabed tiles; it is not a complete tiled-region download. For untested live tile coverage or failed generation, the numerical-grid renderer remains available. The regional input is the R11 blended survey, not a new survey acquisition. This pilot does not implement pre-generated vector contours, COG/PMTiles, MapLibre, or expanded Australian survey coverage; browser contours remain unchanged. Inspect the workflow's Render bathymetry tile pyramid output and data/bathy-tiles/manifest.json for genuine survey-cell counts. Synthetic pyramid tests do not establish actual survey quality or live visual performance.
