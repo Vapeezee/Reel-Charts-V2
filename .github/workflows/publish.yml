@@ -81,7 +81,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: _site/data/bathy-tiles
-          key: bathy-tiles-r14-${{ hashFiles('data/bathy.json', 'data/bathy-kiama.json', 'scripts/bathy_tiles.py') }}
+          key: bathy-tiles-r15-${{ hashFiles('data/bathy.json', 'data/bathy-kiama.json', 'scripts/bathy_tiles.py') }}
       - name: Render bathymetry tile pyramid
         timeout-minutes: 25
         continue-on-error: true
