@@ -14,8 +14,10 @@ function shadedDepth(x,y,bands=false){
  const nx=-east*4,ny=-north*4,nz=1, norm=Math.hypot(nx,ny,nz);
  const light=(a)=>{const r=a*Math.PI/180;return Math.max(0,(nx*Math.sin(r)*.707+ny*Math.cos(r)*.707+.707)/norm)};
  const steep0=Math.max(0,Math.min(1,(Math.hypot(east,north)-.10)/.55)),steep=steep0*steep0*(3-2*steep0);
- const shade=(.30+.99*(.85*light(315)+.15*light(45)))*(1-.28*steep);
- if(bands){const col=depthBand(d);return col.slice(0,3).map(v=>Math.round(Math.min(255,v*(.55+.45*shade)))).concat(255)}
+ const lr=g.relief[y*g.w+x],br=g.broad[y*g.w+x];
+ const local=.60*(ok(lr)?Math.tanh(lr/35):0)+.40*(ok(br)?Math.tanh(br/100):0);
+ const shade=Math.max(.24,Math.min(1.65,(.34+.94*(.78*light(315)+.16*light(45)+.06*light(135)))*(1-.25*steep)*Math.exp(.65*local)));
+ if(bands){const col=depthBand(d);return col.slice(0,3).map(v=>Math.round(Math.min(255,v*(.70+.30*shade)))).concat(255)}
  const stops=[[0,175,217,225],[50,118,181,204],[200,77,143,179],[500,52,111,155],[1000,39,87,131],[2000,28,65,106],[4000,21,48,85],[7000,15,34,65]];
  let i=0;while(i<stops.length-2&&d>stops[i+1][0])i++;const a=stops[i],b=stops[i+1],f=Math.max(0,Math.min(1,(d-a[0])/(b[0]-a[0])));
  return [1,2,3].map(k=>Math.round(Math.min(255,(a[k]+f*(b[k]-a[k]))*shade))).concat(255);
