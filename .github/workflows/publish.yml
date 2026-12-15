@@ -46,7 +46,15 @@ jobs:
       - name: Retrieve seabed grid (once)
         run: python scripts/bathy.py
         continue-on-error: true
-      - name: Verify at least one archive exists
+      - name: Build blended Kiama 50 m bathymetry
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          pip install rasterio
+          python scripts/bathy_hd.py
+      - name: Report HD bathymetry readiness
+        run: python scripts/check_bathy.py
+      - name: Verify seabed or SST archive exists
         run: python scripts/verify.py
       - name: Save history
         run: |
