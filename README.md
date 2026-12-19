@@ -1,3 +1,11 @@
+# Reel Charts NSW R16 — hourly SST recovery
+
+Extract and merge at the repository root. Keep data/ and existing history. Replace scripts/hourly.py, app.js, index.html, sw.js and .github/workflows/publish.yml. Run Update ocean charts and publish on main. Check Retrieve hourly charts for Saved NOAA HTTPS or Saved THREDDS and Newest usable NSW SST. Verify the map with All hourly maps and Latest analysis.
+
+The schedule requests two checks an hour. Actual runs may be delayed. The fallback uses NOAA's HTTPS directory for the same H09 L3C product, so a provider-wide outage can affect both routes. The first run prioritises recent files. Each route is limited to eight download attempts per run. The index records checked separately from updated. A frame with no usable NSW temperatures cannot reset the age. After 12 hours the workflow flags failure after deployment to keep the last charts accessible. This warning is separate from current vector retrieval. Forecast display requires at least one reading under 24 hours old in the base composite. Local readings can be much older. Check the hatching and point readout.
+
+Tested offline with simulated listings and data only. Live retrieval and deployment still need verification. The notes below refer to prior releases.
+
 # R14 — Deep blue drop-off shading
 
 Stronger directional hillshade and slope-dependent darkening on genuine depth gradients, in both pre-rendered tiles and browser fallback. Depth bands receive lighter shading to retain legibility. Tile manifest version 3 and cache keys invalidate R13 imagery. No change to measured depth, survey coverage, or ocean overlays. Synthetic rendering tested; live Kiama imagery not verified.

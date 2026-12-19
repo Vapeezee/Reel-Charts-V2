@@ -1,4 +1,4 @@
-const SHELL='reel-shell-adaptive-relief-r15',DATA='reel-offline-v3';
+const SHELL='reel-shell-adaptive-relief-r16',DATA='reel-offline-v3';
 const files=['./','index.html','style.css','style.css?v=bathy-r15','app.js','ocean.js','current-vectors.js','model.js','terrain.js','bathy-tiles.js','contours.js','manifest.json','icon.svg','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(files.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('reel-shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
