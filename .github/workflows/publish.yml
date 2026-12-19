@@ -2,7 +2,7 @@ name: Update ocean charts and publish
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '13,43 * * * *'
   push:
     branches: [main]
     paths-ignore: ['data/**']
@@ -26,6 +26,8 @@ jobs:
       - name: Install hourly reader
         run: pip install netCDF4 numpy scipy
       - name: Retrieve hourly charts
+        id: sst
+        timeout-minutes: 15
         run: python scripts/hourly.py
         continue-on-error: true
       - name: Build rolling composite
@@ -96,3 +98,9 @@ jobs:
         with:
           path: _site
       - uses: actions/deploy-pages@v4
+
+      - name: Flag stale SST after publishing retained charts
+        if: steps.sst.outcome != 'success'
+        run: |
+          echo "::error::Hourly SST unavailable or stale. Inspect Retrieve hourly charts. Retained maps published."
+          exit 1
